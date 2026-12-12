@@ -30,23 +30,23 @@ function getBranchActionButton(branchSlug: string): {
   label: string;
   href: string;
 } {
-  if (branchSlug === "build-code") {
+  if (branchSlug === "build") {
     return {
       label: "Build Your Product With Us",
-      href: "/contact?branch=build-code",
+      href: "/contact?branch=build",
     };
   }
 
-  if (branchSlug === "brand-social-media") {
+  if (branchSlug === "brand") {
     return {
       label: "Craft Your Brand With Us",
-      href: "/contact?branch=brand-social-media",
+      href: "/contact?branch=brand",
     };
   }
 
   return {
-    label: "Create Your AI With Us",
-    href: "/contact?branch=ai",
+    label: "Automate Your Workflows With Us",
+    href: "/contact?branch=automate",
   };
 }
 

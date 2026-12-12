@@ -92,6 +92,29 @@
   }
 }
 
+@keyframes scale-translucent-flip {
+  0% {
+    transform: perspective(700px) rotateY(0deg);
+    background-color: rgb(10 10 10 / 0.42);
+  }
+  45% {
+    transform: perspective(700px) rotateY(90deg);
+    background-color: rgb(10 10 10 / 0.42);
+  }
+  50% {
+    transform: perspective(700px) rotateY(90deg);
+    background-color: rgb(255 255 255 / 0.22);
+  }
+  55% {
+    transform: perspective(700px) rotateY(90deg);
+    background-color: rgb(255 255 255 / 0.22);
+  }
+  100% {
+    transform: perspective(700px) rotateY(180deg);
+    background-color: rgb(10 10 10 / 0.34);
+  }
+}
+
 @keyframes scale-hover-leave-flip {
   0% {
     transform: perspective(700px) rotateY(180deg);
@@ -139,6 +162,17 @@
 
 .hero-tile-anim-full {
   animation-name: scale-full-flip;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+.hero-tile-translucent-normal {
+  transform: perspective(700px) rotateY(0deg);
+  background-color: rgb(10 10 10 / 0.42);
+}
+
+.hero-tile-anim-translucent {
+  animation-name: scale-translucent-flip;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   animation-fill-mode: both;
 }

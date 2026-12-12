@@ -15,7 +15,7 @@ export function AppShell({ children }: AppShellProps) {
       <main className="flex-1">{children}</main>
       <Footer />
       <WhatsAppFloater />
-      <LoadingScreen />
+      {/* <LoadingScreen /> */}
     </div>
   );
 }

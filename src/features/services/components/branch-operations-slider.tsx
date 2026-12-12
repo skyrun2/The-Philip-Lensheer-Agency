@@ -1,11 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BentoSlotRenderer } from "@/components/shared/bento-slot-renderer";
 import { useHorizontalSlideGesture } from "@/hooks/use-horizontal-slide-gesture";
 import type { BentoLivePresetKey, ServiceBranch } from "../types/service-types";
 import { cn } from "@/utils/cn";
+
+const BRANCH_AUTOPLAY_DWELL_MS = 5600;
+const BRANCH_AUTOPLAY_MORPH_DURATION_MS = 1350;
+const BRANCH_SETTLE_DURATION_MS = 560;
+const BRANCH_SNAP_COMMIT_THRESHOLD = 0.34;
+const BRANCH_SCRUB_STEP_DISTANCE_PX = 360;
+
+function branchEaseInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function branchEaseOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function branchLerp(start: number, end: number, t: number): number {
+  return start + (end - start) * t;
+}
+
+function branchClamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
 
 export type OperationSlideMedia =
   | {
@@ -39,7 +61,7 @@ interface OperationSlideSpec {
 }
 
 const BRANCH_OPERATION_SLIDES_BY_SLUG: Record<string, OperationSlideSpec[]> = {
-  "build-code": [
+  build: [
     {
       id: "build-websites",
       slug: "websites",
@@ -120,7 +142,7 @@ const BRANCH_OPERATION_SLIDES_BY_SLUG: Record<string, OperationSlideSpec[]> = {
       badgeLabel: "05 / PERFORMANCE & SEO",
     },
   ],
-  "brand-social-media": [
+  brand: [
     {
       id: "brand-notable-figure",
       slug: "notable-figure-identity",
@@ -169,7 +191,7 @@ const BRANCH_OPERATION_SLIDES_BY_SLUG: Record<string, OperationSlideSpec[]> = {
       badgeLabel: "03 / BRAND IDENTITY",
     },
   ],
-  ai: [
+  automate: [
     {
       id: "ai-chatbots",
       slug: "ai-chatbots",
@@ -224,27 +246,25 @@ const BRANCH_EDITORIAL_HEADERS: Record<
   string,
   { eyebrow: string; boldLead: string; mutedLead: string }
 > = {
-  "build-code": {
-    eyebrow: "01 — Build / Code",
+  build: {
+    eyebrow: "01 — Build",
     boldLead: "Engineered from zero to scale.",
     mutedLead:
       "Websites, MVPs, e-commerce flagships, mobile apps, and performance optimization built to endure.",
   },
-  "brand-social-media": {
-    eyebrow: "02 — Brand / Social Media",
+  brand: {
+    eyebrow: "02 — Brand",
     boldLead: "Identity built to command.",
     mutedLead:
       "Notable figure positioning, social media direction, and cohesive visual systems with editorial restraint.",
   },
-  ai: {
-    eyebrow: "03 — Automate / AI",
+  automate: {
+    eyebrow: "03 — Automate",
     boldLead: "Applied intelligence in production.",
     mutedLead:
       "Grounded chatbots, embedded site AI systems, and brand-calibrated content pipelines.",
   },
 };
-
-const SLIDER_AUTO_CASCADE_MS = 3800;
 
 interface BranchOperationsSliderProps {
   branch: ServiceBranch;
@@ -253,9 +273,8 @@ interface BranchOperationsSliderProps {
 
 export function BranchOperationsSlider({
   branch,
-  initialDelayMs = 0,
 }: BranchOperationsSliderProps) {
-  const slides: OperationSlideSpec[] =
+    const slides: OperationSlideSpec[] =
     BRANCH_OPERATION_SLIDES_BY_SLUG[branch.slug] ??
     branch.subServices.map((sub, idx) => ({
       id: sub.id,
@@ -281,78 +300,201 @@ export function BranchOperationsSlider({
 
   // Independent circular state per branch instance
   const [activeIndex, setActiveIndex] = useState(0);
-  const [rotationStep, setRotationStep] = useState(0);
-  const [shiftDirection, setShiftDirection] = useState<"ltr" | "rtl">("ltr");
-  const [isPaused, setIsPaused] = useState(false);
+  // Continuous progress in [-1, 1]:
+  //  0 = resting at activeIndex
+  // >0 = scrubbing forward (second card expands & loses greyscale while pushing primary card left out of view)
+  // <0 = scrubbing in reverse (previous card enters from left, grows & loses greyscale while shrinking primary card right)
+  const [scrubProgress, setScrubProgress] = useState(0);
+  const [isDesktopUp, setIsDesktopUp] = useState(true);
 
   const slideCount = slides.length;
+  const activeIndexRef = useRef(0);
+  activeIndexRef.current = activeIndex;
 
-  // Circular shift left-to-right: the last item wraps around into the leftmost dominant slot
-  const stepCircularLeftToRight = useCallback(() => {
-    if (slideCount <= 1) return;
-    setShiftDirection("ltr");
-    setActiveIndex((prev) => (prev - 1 + slideCount) % slideCount);
-    setRotationStep((prev) => prev + 1);
-  }, [slideCount]);
+  const progressRef = useRef(0);
+  const animRafRef = useRef<number | null>(null);
+  const isUserScrubbingRef = useRef(false);
+  const trackViewportRef = useRef<HTMLDivElement | null>(null);
 
-  // Reverse step when user clicks Previous
-  const stepCircularRightToLeft = useCallback(() => {
-    if (slideCount <= 1) return;
-    setShiftDirection("rtl");
-    setActiveIndex((prev) => (prev + 1) % slideCount);
-    setRotationStep((prev) => prev + 1);
-  }, [slideCount]);
+  useEffect(() => {
+    const updateMedia = () => {
+      setIsDesktopUp(window.innerWidth >= 768);
+    };
+    updateMedia();
+    window.addEventListener("resize", updateMedia);
+    return () => window.removeEventListener("resize", updateMedia);
+  }, []);
+
+  const cancelAnimation = useCallback(() => {
+    if (animRafRef.current !== null) {
+      window.cancelAnimationFrame(animRafRef.current);
+      animRafRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => cancelAnimation();
+  }, [cancelAnimation]);
+
+  const commitStep = useCallback(
+    (deltaSteps: number) => {
+      if (slideCount <= 1 || deltaSteps === 0) return;
+      const nextIdx =
+        (((activeIndexRef.current + deltaSteps) % slideCount) + slideCount) %
+        slideCount;
+      activeIndexRef.current = nextIdx;
+      setActiveIndex(nextIdx);
+    },
+    [slideCount],
+  );
+
+  const animateProgressTo = useCallback(
+    (
+      target: number,
+      durationMs: number,
+      easingFn: (t: number) => number,
+      onComplete?: () => void,
+    ) => {
+      cancelAnimation();
+      const startVal = progressRef.current;
+      const delta = target - startVal;
+
+      if (Math.abs(delta) < 0.0005 || durationMs <= 0) {
+        progressRef.current = target;
+        setScrubProgress(target);
+        onComplete?.();
+        return;
+      }
+
+      const startTime = performance.now();
+
+      const tick = (now: number) => {
+        const elapsed = now - startTime;
+        const rawT = branchClamp(elapsed / durationMs, 0, 1);
+        const easedT = easingFn(rawT);
+        const currentVal = startVal + delta * easedT;
+        progressRef.current = currentVal;
+        setScrubProgress(currentVal);
+
+        if (rawT < 1) {
+          animRafRef.current = window.requestAnimationFrame(tick);
+        } else {
+          animRafRef.current = null;
+          onComplete?.();
+        }
+      };
+
+      animRafRef.current = window.requestAnimationFrame(tick);
+    },
+    [cancelAnimation],
+  );
+
+  const handleScrubDelta = useCallback(
+    (deltaPx: number) => {
+      if (slideCount <= 1) return;
+      cancelAnimation();
+      isUserScrubbingRef.current = true;
+
+      const trackWidth = trackViewportRef.current?.clientWidth ?? 0;
+      const stepPx =
+        trackWidth > 0
+          ? Math.max(250, trackWidth * 0.36)
+          : BRANCH_SCRUB_STEP_DISTANCE_PX;
+
+      let next = progressRef.current + deltaPx / stepPx;
+
+      while (next >= 1) {
+        commitStep(1);
+        next -= 1;
+      }
+      while (next <= -1) {
+        commitStep(-1);
+        next += 1;
+      }
+
+      progressRef.current = next;
+      setScrubProgress(next);
+    },
+    [cancelAnimation, commitStep, slideCount],
+  );
+
+  const handleScrubEnd = useCallback(() => {
+    isUserScrubbingRef.current = false;
+    const p = progressRef.current;
+
+    if (p >= BRANCH_SNAP_COMMIT_THRESHOLD) {
+      animateProgressTo(1, BRANCH_SETTLE_DURATION_MS, branchEaseOutCubic, () => {
+        commitStep(1);
+        progressRef.current = 0;
+        setScrubProgress(0);
+      });
+    } else if (p <= -BRANCH_SNAP_COMMIT_THRESHOLD) {
+      animateProgressTo(-1, BRANCH_SETTLE_DURATION_MS, branchEaseOutCubic, () => {
+        commitStep(-1);
+        progressRef.current = 0;
+        setScrubProgress(0);
+      });
+    } else {
+      animateProgressTo(0, BRANCH_SETTLE_DURATION_MS * 0.85, branchEaseOutCubic);
+    }
+  }, [animateProgressTo, commitStep]);
+
+  const stepForwardAnimated = useCallback(
+    (durationMs = 860, easingFn = branchEaseInOutCubic) => {
+      if (slideCount <= 1) return;
+      animateProgressTo(1, durationMs, easingFn, () => {
+        commitStep(1);
+        progressRef.current = 0;
+        setScrubProgress(0);
+      });
+    },
+    [animateProgressTo, commitStep, slideCount],
+  );
+
+  const stepBackwardAnimated = useCallback(
+    (durationMs = 860, easingFn = branchEaseInOutCubic) => {
+      if (slideCount <= 1) return;
+      animateProgressTo(-1, durationMs, easingFn, () => {
+        commitStep(-1);
+        progressRef.current = 0;
+        setScrubProgress(0);
+      });
+    },
+    [animateProgressTo, commitStep, slideCount],
+  );
 
   const { containerRef, didDragRef } = useHorizontalSlideGesture({
-    onStepNext: stepCircularRightToLeft,
-    onStepPrev: stepCircularLeftToRight,
+    onScrubDelta: handleScrubDelta,
+    onScrubEnd: handleScrubEnd,
+    onStepNext: () => stepForwardAnimated(820, branchEaseInOutCubic),
+    onStepPrev: () => stepBackwardAnimated(820, branchEaseInOutCubic),
     isEnabled: slideCount > 1,
   });
 
-  useEffect(() => {
-    if (slideCount <= 1 || isPaused) {
-      return;
-    }
-
-    let intervalId: number | null = null;
-    const startDelayId = window.setTimeout(() => {
-      intervalId = window.setInterval(() => {
-        stepCircularLeftToRight();
-      }, SLIDER_AUTO_CASCADE_MS);
-    }, initialDelayMs);
-
-    return () => {
-      window.clearTimeout(startDelayId);
-      if (intervalId !== null) {
-        window.clearInterval(intervalId);
-      }
-    };
-  }, [initialDelayMs, isPaused, slideCount, stepCircularLeftToRight]);
 
   if (slideCount === 0) {
     return null;
   }
 
-  // Build circular window of 3 slides starting at activeIndex:
-  // Slot 0 = leftmost warped wide hero card; Slots 1 & 2 = narrower cards to the right
-  const visibleCount = Math.min(3, slideCount);
-  const visibleSlides = Array.from({ length: visibleCount }, (_, offset) => {
-    const index = (activeIndex + offset) % slideCount;
-    return {
-      slide: slides[index],
-      slotPosition: offset,
-      slideIndex: index,
-    };
-  });
+  const displayedIndex =
+    scrubProgress > 0.5
+      ? (activeIndex + 1) % slideCount
+      : scrubProgress < -0.5
+        ? (activeIndex - 1 + slideCount) % slideCount
+        : activeIndex;
 
-  const activeSlide = slides[activeIndex];
+  const activeSlide = slides[displayedIndex];
+
+  // Desktop (md+): Hero = 50%, Regular = 25% (3 cards in view)
+  // Mobile (<md): Hero = 68%, Regular = 32% (2 cards in view)
+  const heroWidthPct = isDesktopUp ? 50 : 68;
+  const regularWidthPct = isDesktopUp ? 25 : 32;
+  const gapPx = isDesktopUp ? 16 : 12;
+
+  const relativeSlots = [-1, 0, 1, 2, 3];
 
   return (
-    <article
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      className="py-20 first:pt-8 lg:py-28"
-    >
+    <article className="py-20 first:pt-8 lg:py-28">
       {/* Top Editorial Header (Matches reference: small eyebrow left, large bold + muted statement right, NO pill toggle) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-3">
@@ -377,11 +519,11 @@ export function BranchOperationsSlider({
               aria-label={`${branch.title} slider controls`}
             >
               <span className="mr-2 font-mono text-xs text-ink-muted">
-                0{activeIndex + 1} / 0{slideCount}
+                0{displayedIndex + 1} / 0{slideCount}
               </span>
               <button
                 type="button"
-                onClick={stepCircularRightToLeft}
+                onClick={() => stepBackwardAnimated(860, branchEaseInOutCubic)}
                 aria-label={`Previous ${branch.title} capability`}
                 className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border bg-canvas font-mono text-sm text-ink transition-colors hover:border-border-strong hover:bg-ink hover:text-canvas"
               >
@@ -389,7 +531,7 @@ export function BranchOperationsSlider({
               </button>
               <button
                 type="button"
-                onClick={stepCircularLeftToRight}
+                onClick={() => stepForwardAnimated(860, branchEaseInOutCubic)}
                 aria-label={`Next ${branch.title} capability`}
                 className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-border bg-canvas font-mono text-sm text-ink transition-colors hover:border-border-strong hover:bg-ink hover:text-canvas"
               >
@@ -400,61 +542,79 @@ export function BranchOperationsSlider({
         </div>
       </div>
 
-      {/* Circular Asymmetric Media Track (Supports horizontal trackpad/wheel scroll, pointer drag, and arrow keys):
-          - Desktop (md+): 3 cards in view — Slot 0 warped wide (~50%), Slot 1 (~25%), Slot 2 (~25%)
-          - Mobile (<md): 2 cards in view — Slot 0 warped wide (~68%), Slot 1 narrow (~32%), Slot 2 hidden
-      */}
+      {/* Continuous Scroll-Scrubbed Asymmetric Media Track */}
       <div
         ref={containerRef}
         tabIndex={0}
         aria-label={`${branch.title} capabilities slider`}
         className="mt-12 touch-pan-y select-none overflow-hidden focus:outline-none"
       >
-        <div
-          key={rotationStep}
-          className={cn(
-            "flex items-stretch gap-3 sm:gap-4",
-            shiftDirection === "ltr"
-              ? "animate-circular-shift-ltr"
-              : "animate-circular-shift-rtl",
-          )}
-        >
-          {visibleSlides.map(({ slide, slotPosition, slideIndex }) => {
-            const isLeftmostPrimary = slotPosition === 0;
-            const isThirdDesktopOnly = slotPosition === 2;
+        <div ref={trackViewportRef} className="flex items-stretch">
+          {relativeSlots.map((relSlot) => {
+            const slideIndex =
+              (((activeIndex + relSlot) % slideCount) + slideCount) % slideCount;
+            const slide = slides[slideIndex];
+
+            const continuousPos = relSlot - scrubProgress;
+            const heroFactor = branchClamp(1 - Math.abs(continuousPos), 0, 1);
+
+            const widthPct = branchLerp(
+              regularWidthPct,
+              heroWidthPct,
+              heroFactor,
+            );
+            const grayscaleAmount = 1 - heroFactor;
+            const mediaOpacity = branchLerp(0.84, 1, heroFactor);
+            const leftExitFraction = branchClamp(-continuousPos, 0, 1);
+            const marginLeftCalc =
+              leftExitFraction > 0
+                ? `calc(${-leftExitFraction * widthPct}% - ${leftExitFraction * gapPx}px)`
+                : "0px";
+
+            const marginRightPx = gapPx;
+            const effectiveWidthCalc = `${widthPct}%`;
+
+            const isPrimaryDominant = heroFactor >= 0.55;
 
             return (
               <button
-                key={`${slide.id}-${slotPosition}`}
+                key={`rel-${relSlot}-${slideIndex}`}
                 type="button"
+                tabIndex={continuousPos < -0.5 ? -1 : 0}
+                aria-hidden={continuousPos < -0.5 || undefined}
                 onClick={() => {
                   if (didDragRef.current) return;
-                  if (!isLeftmostPrimary) {
-                    setShiftDirection("ltr");
-                    setActiveIndex(slideIndex);
-                    setRotationStep((prev) => prev + 1);
+                  if (relSlot === 1) {
+                    stepForwardAnimated(860, branchEaseInOutCubic);
+                  } else if (relSlot > 1) {
+                    commitStep(relSlot - 1);
+                    progressRef.current = 0;
+                    setScrubProgress(0);
+                    stepForwardAnimated(860, branchEaseInOutCubic);
                   }
                 }}
                 aria-label={`Focus ${slide.title}`}
+                style={{
+                  width: effectiveWidthCalc,
+                  marginLeft: marginLeftCalc,
+                  marginRight: `${marginRightPx}px`,
+                }}
                 className={cn(
-                  "group relative overflow-hidden border border-border bg-surface-elevated text-left transition-all duration-700 ease-out",
+                  "group relative shrink-0 overflow-hidden border border-border bg-surface-elevated text-left will-change-[width,margin]",
                   "h-80 sm:h-[26rem] lg:h-[30rem]",
-                  isLeftmostPrimary
-                    ? "w-[68%] shrink-0 cursor-default md:w-[50%]"
-                    : isThirdDesktopOnly
-                      ? "hidden md:block md:w-[25%] md:shrink-0 md:cursor-pointer"
-                      : "w-[32%] shrink-0 cursor-pointer md:w-[25%]",
+                  isPrimaryDominant
+                    ? "cursor-grab active:cursor-grabbing"
+                    : "cursor-pointer",
                 )}
               >
-                {slide.media.kind === "live" ? (
-                  <div
-                    className={cn(
-                      "h-full w-full transition-all duration-700 ease-out",
-                      isLeftmostPrimary
-                        ? "grayscale-0"
-                        : "grayscale opacity-90 group-hover:grayscale-0 group-hover:opacity-100",
-                    )}
-                  >
+                <div
+                  style={{
+                    filter: `grayscale(${grayscaleAmount.toFixed(3)})`,
+                    opacity: mediaOpacity,
+                  }}
+                  className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                >
+                  {slide.media.kind === "live" ? (
                     <BentoSlotRenderer
                       slot={{
                         id: slide.id,
@@ -464,52 +624,45 @@ export function BranchOperationsSlider({
                       }}
                       className="h-full w-full [&_div]:border-0"
                     />
-                  </div>
-                ) : slide.media.kind === "video" ? (
-                  <video
-                    src={slide.media.url}
-                    poster={slide.media.posterUrl}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    aria-label={slide.media.alt}
-                    className={cn(
-                      "h-full w-full object-cover transition-all duration-700 ease-out",
-                      slide.media.objectPosition ?? "object-center",
-                      "group-hover:scale-[1.04]",
-                      isLeftmostPrimary
-                        ? "grayscale-0 opacity-100"
-                        : "grayscale opacity-85 group-hover:grayscale-0 group-hover:opacity-100",
-                    )}
-                  />
-                ) : (
-                  <img
-                    src={slide.media.url}
-                    alt={slide.media.alt}
-                    loading="lazy"
-                    className={cn(
-                      "h-full w-full object-cover transition-all duration-700 ease-out",
-                      slide.media.objectPosition ?? "object-center",
-                      "group-hover:scale-[1.04]",
-                      isLeftmostPrimary
-                        ? "grayscale-0 opacity-100"
-                        : "grayscale opacity-85 group-hover:grayscale-0 group-hover:opacity-100",
-                    )}
-                  />
-                )}
+                  ) : slide.media.kind === "video" ? (
+                    <video
+                      src={slide.media.url}
+                      poster={slide.media.posterUrl}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      aria-label={slide.media.alt}
+                      className={cn(
+                        "h-full w-full object-cover",
+                        slide.media.objectPosition ?? "object-center",
+                      )}
+                    />
+                  ) : (
+                    <img
+                      src={slide.media.url}
+                      alt={slide.media.alt}
+                      loading="lazy"
+                      draggable={false}
+                      className={cn(
+                        "h-full w-full object-cover",
+                        slide.media.objectPosition ?? "object-center",
+                      )}
+                    />
+                  )}
+                </div>
 
                 {/* Subtle editorial index tag */}
                 <div
                   className={cn(
-                    "absolute inset-x-0 bottom-0 z-10 flex items-center justify-between px-4 py-3 font-mono text-[10px] uppercase tracking-widest transition-all duration-300",
-                    isLeftmostPrimary
+                    "absolute inset-x-0 bottom-0 z-10 flex items-center justify-between px-4 py-3 font-mono text-[10px] uppercase tracking-widest transition-colors duration-300",
+                    isPrimaryDominant
                       ? "bg-ink/90 text-canvas"
                       : "bg-canvas/90 text-ink opacity-90 group-hover:bg-ink group-hover:text-canvas group-hover:opacity-100",
                   )}
                 >
                   <span className="truncate">{slide.badgeLabel}</span>
-                  {!isLeftmostPrimary && (
+                  {!isPrimaryDominant && (
                     <span aria-hidden="true" className="ml-2 shrink-0">
                       ↗
                     </span>

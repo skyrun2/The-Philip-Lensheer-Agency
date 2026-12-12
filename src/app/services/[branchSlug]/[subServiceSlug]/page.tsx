@@ -10,6 +10,11 @@ interface SubServicePageProps {
 
 export default async function SubServicePage({ params }: SubServicePageProps) {
   const { branchSlug, subServiceSlug } = await params;
+
+  if (branchSlug === "brand") {
+    notFound();
+  }
+
   const match = await getSubServiceBySlugs(branchSlug, subServiceSlug);
 
   if (!match) {

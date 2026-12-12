@@ -22,11 +22,11 @@ export function Header() {
       const currentScrollY = window.scrollY;
       const delta = currentScrollY - lastScrollYRef.current;
 
-      if (currentScrollY <= 24) {
+      if (currentScrollY <= 12) {
         setIsHeaderVisible(true);
-      } else if (delta > 6 && currentScrollY > 96 && !isMobileMenuOpen) {
+      } else if (delta > 2 && !isMobileMenuOpen) {
         setIsHeaderVisible(false);
-      } else if (delta < -6) {
+      } else if (delta < -4) {
         setIsHeaderVisible(true);
       }
 
@@ -44,13 +44,13 @@ export function Header() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b border-border bg-canvas/95 backdrop-blur-xs transition-transform duration-300 ease-out",
+        "sticky top-0 z-40 border-b border-border bg-canvas/95 backdrop-blur-xs transition-transform duration-300 ease-out will-change-transform",
         isHeaderVisible || isMobileMenuOpen
           ? "translate-y-0"
-          : "-translate-y-full",
+          : "-translate-y-full pointer-events-none",
       )}
     >
-      <div className="mx-auto flex h-20 max-w-(--spacing-container) items-center justify-between px-6 lg:px-12">
+      <div className="mx-auto flex h-15 max-w-(--spacing-container) items-center justify-between px-6 min-[720px]:h-20 lg:px-12">
         <Link href="/" onClick={handleLinkClick} aria-label="Home">
           <AgencyLogo />
         </Link>

@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { EditorialReveal } from "@/components/shared/editorial-reveal";
 import { SectionHeader } from "@/components/shared/section-header";
+import { BrandHero } from "./brand-hero";
+import { BrandCreationSection } from "./brand-creation-section";
+import { BrandPitchSection } from "./brand-pitch-section";
+import { SocialMediaSection } from "./social-media-section";
+import { BrandFeaturedWork } from "./brand-featured-work";
 import type { ServiceBranch } from "../types/service-types";
 
 interface ServiceBranchDetailsProps {
@@ -8,6 +13,20 @@ interface ServiceBranchDetailsProps {
 }
 
 export function ServiceBranchDetails({ branch }: ServiceBranchDetailsProps) {
+  const isBrandBranch = branch.slug === "brand";
+
+  if (isBrandBranch) {
+    return (
+      <>
+        <BrandHero />
+        <BrandCreationSection />
+        <BrandPitchSection />
+        <SocialMediaSection />
+        <BrandFeaturedWork />
+      </>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-(--spacing-container) px-6 py-24 lg:px-12">
       <EditorialReveal>

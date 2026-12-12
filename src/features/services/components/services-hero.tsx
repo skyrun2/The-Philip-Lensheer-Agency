@@ -22,8 +22,8 @@ export interface ServiceHeroBranchSlide {
 
 const SERVICE_HERO_BRANCHES: ServiceHeroBranchSlide[] = [
   {
-    slug: "build-code",
-    label: "BUILD",
+    slug: "build",
+    label: "Build",
     capabilities: [
       {
         tag: "Websites",
@@ -53,8 +53,8 @@ const SERVICE_HERO_BRANCHES: ServiceHeroBranchSlide[] = [
     ],
   },
   {
-    slug: "brand-social-media",
-    label: "BRAND",
+    slug: "brand",
+    label: "Brand",
     capabilities: [
       {
         tag: "Notable Figures",
@@ -74,8 +74,8 @@ const SERVICE_HERO_BRANCHES: ServiceHeroBranchSlide[] = [
     ],
   },
   {
-    slug: "ai",
-    label: "AUTOMATE",
+    slug: "automate",
+    label: "Automate",
     capabilities: [
       {
         tag: "Chatbots",

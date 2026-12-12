@@ -3,67 +3,65 @@
 import { useEffect, useRef } from "react";
 
 export interface UseHorizontalSlideGestureOptions {
-  /** Called when user swipes/scrolls left-to-right or advances forward */
+  /** Called continuously as the user scrolls or drags horizontally (deltaPx > 0 advances forward) */
+  onScrubDelta: (deltaPx: number) => void;
+  /** Called when wheel stream goes idle or pointer drag ends so the slider can snap to nearest slide */
+  onScrubEnd: () => void;
+  /** Called on keyboard ArrowRight */
   onStepNext: () => void;
-  /** Called when user swipes/scrolls right-to-left or steps backward */
+  /** Called on keyboard ArrowLeft */
   onStepPrev: () => void;
   /** Enable/disable gesture listening (default: true) */
   isEnabled?: boolean;
-  /** Minimum accumulated wheel deltaX before triggering a step (default: 44) */
-  wheelThresholdPx?: number;
-  /** Minimum pointer drag distance before triggering a step (default: 48) */
-  dragThresholdPx?: number;
-  /** Cooldown in ms between discrete steps to absorb trackpad inertia (default: 360) */
-  cooldownMs?: number;
+  /** Idle timeout in ms after last wheel event before snapping to nearest slide (default: 150) */
+  wheelIdleTimeoutMs?: number;
 }
 
 /**
- * Global horizontal slide gesture hook supporting:
- * - Trackpad horizontal two-finger scroll & Shift+Wheel
+ * Continuous horizontal scrub gesture hook supporting:
+ * - Trackpad horizontal two-finger scroll & Shift+Wheel (leaves vertical page scroll untouched)
  * - Touch swipe & desktop pointer drag (with click-suppression after drag)
  * - Left/Right arrow keys when focused inside the slider region
  */
 export function useHorizontalSlideGesture({
+  onScrubDelta,
+  onScrubEnd,
   onStepNext,
   onStepPrev,
   isEnabled = true,
-  wheelThresholdPx = 44,
-  dragThresholdPx = 48,
-  cooldownMs = 360,
+  wheelIdleTimeoutMs = 150,
 }: UseHorizontalSlideGestureOptions) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const didDragRef = useRef(false);
 
   const stateRef = useRef({
-    wheelAccumulator: 0,
-    lastStepTime: 0,
+    wheelIdleTimer: null as number | null,
+    isWheelScrubbing: false,
     isPointerDown: false,
     pointerStartX: 0,
     pointerStartY: 0,
+    lastPointerX: 0,
     isHorizontalDrag: false,
-    didTriggerDragStep: false,
   });
 
-  const callbacksRef = useRef({ onStepNext, onStepPrev });
-  callbacksRef.current = { onStepNext, onStepPrev };
+  const callbacksRef = useRef({
+    onScrubDelta,
+    onScrubEnd,
+    onStepNext,
+    onStepPrev,
+  });
+  callbacksRef.current = {
+    onScrubDelta,
+    onScrubEnd,
+    onStepNext,
+    onStepPrev,
+  };
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el || !isEnabled) return;
 
-    const triggerStep = (direction: "next" | "prev") => {
-      const now = performance.now();
-      if (now - stateRef.current.lastStepTime < cooldownMs) {
-        return;
-      }
-      stateRef.current.lastStepTime = now;
-      stateRef.current.wheelAccumulator = 0;
-      if (direction === "next") {
-        callbacksRef.current.onStepNext();
-      } else {
-        callbacksRef.current.onStepPrev();
-      }
-    };
+    const s = stateRef.current;
 
     const handleWheel = (event: WheelEvent) => {
       const horizontalDelta =
@@ -73,54 +71,74 @@ export function useHorizontalSlideGesture({
             ? event.deltaY
             : 0;
 
-      if (Math.abs(horizontalDelta) <= 1) {
+      if (Math.abs(horizontalDelta) <= 0.5) {
         return;
       }
 
       event.preventDefault();
-      stateRef.current.wheelAccumulator += horizontalDelta;
+      s.isWheelScrubbing = true;
+      callbacksRef.current.onScrubDelta(horizontalDelta);
 
-      if (Math.abs(stateRef.current.wheelAccumulator) >= wheelThresholdPx) {
-        const direction =
-          stateRef.current.wheelAccumulator > 0 ? "next" : "prev";
-        triggerStep(direction);
+      if (s.wheelIdleTimer !== null) {
+        window.clearTimeout(s.wheelIdleTimer);
       }
+      s.wheelIdleTimer = window.setTimeout(() => {
+        s.isWheelScrubbing = false;
+        s.wheelIdleTimer = null;
+        callbacksRef.current.onScrubEnd();
+      }, wheelIdleTimeoutMs);
     };
 
     const handlePointerDown = (event: PointerEvent) => {
       if (event.button !== 0 && event.pointerType === "mouse") return;
-      const s = stateRef.current;
+      if (s.wheelIdleTimer !== null) {
+        window.clearTimeout(s.wheelIdleTimer);
+        s.wheelIdleTimer = null;
+      }
+      s.isWheelScrubbing = false;
       s.isPointerDown = true;
       s.pointerStartX = event.clientX;
       s.pointerStartY = event.clientY;
+      s.lastPointerX = event.clientX;
       s.isHorizontalDrag = false;
-      s.didTriggerDragStep = false;
       didDragRef.current = false;
     };
 
     const handlePointerMove = (event: PointerEvent) => {
-      const s = stateRef.current;
       if (!s.isPointerDown) return;
 
-      const dx = event.clientX - s.pointerStartX;
-      const dy = event.clientY - s.pointerStartY;
+      const totalDx = event.clientX - s.pointerStartX;
+      const totalDy = event.clientY - s.pointerStartY;
 
-      if (!s.isHorizontalDrag && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+      if (
+        !s.isHorizontalDrag &&
+        Math.abs(totalDx) > 6 &&
+        Math.abs(totalDx) > Math.abs(totalDy)
+      ) {
         s.isHorizontalDrag = true;
         didDragRef.current = true;
+        s.lastPointerX = event.clientX;
+        return;
       }
 
-      if (s.isHorizontalDrag && !s.didTriggerDragStep && Math.abs(dx) >= dragThresholdPx) {
-        s.didTriggerDragStep = true;
-        triggerStep(dx < 0 ? "next" : "prev");
+      if (s.isHorizontalDrag) {
+        const frameDx = event.clientX - s.lastPointerX;
+        s.lastPointerX = event.clientX;
+        // Dragging pointer left (frameDx < 0) advances forward (positive scrub delta)
+        callbacksRef.current.onScrubDelta(-frameDx);
       }
     };
 
     const handlePointerUp = () => {
-      const s = stateRef.current;
+      if (!s.isPointerDown) return;
+      const wasHorizontalDrag = s.isHorizontalDrag;
       s.isPointerDown = false;
       s.isHorizontalDrag = false;
-      // Reset drag flag on next tick so click handlers can inspect didDragRef synchronously
+
+      if (wasHorizontalDrag) {
+        callbacksRef.current.onScrubEnd();
+      }
+
       window.setTimeout(() => {
         didDragRef.current = false;
       }, 0);
@@ -129,10 +147,10 @@ export function useHorizontalSlideGesture({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        triggerStep("next");
+        callbacksRef.current.onStepNext();
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
-        triggerStep("prev");
+        callbacksRef.current.onStepPrev();
       }
     };
 
@@ -144,6 +162,10 @@ export function useHorizontalSlideGesture({
     el.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      if (s.wheelIdleTimer !== null) {
+        window.clearTimeout(s.wheelIdleTimer);
+        s.wheelIdleTimer = null;
+      }
       el.removeEventListener("wheel", handleWheel);
       el.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("pointermove", handlePointerMove);
@@ -151,7 +173,7 @@ export function useHorizontalSlideGesture({
       window.removeEventListener("pointercancel", handlePointerUp);
       el.removeEventListener("keydown", handleKeyDown);
     };
-  }, [cooldownMs, dragThresholdPx, isEnabled, wheelThresholdPx]);
+  }, [isEnabled, wheelIdleTimeoutMs]);
 
   return { containerRef, didDragRef };
 }

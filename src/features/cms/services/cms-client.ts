@@ -9,9 +9,9 @@ import type {
 const FALLBACK_SERVICE_BRANCHES: CmsServiceBranchPayload[] = [
   {
     id: "srv-build",
-    slug: "build-code",
+    slug: "build",
     index_number: "01",
-    title: "Build / Code",
+    title: "Build",
     tagline: "Resilient web platforms, design systems, and headless architectures.",
     overview:
       "We architect and engineer high-craft digital products, custom CMS pipelines, and scalable web applications built for speed and longevity.",
@@ -128,9 +128,9 @@ const FALLBACK_SERVICE_BRANCHES: CmsServiceBranchPayload[] = [
   },
   {
     id: "srv-brand",
-    slug: "brand-social-media",
+    slug: "brand",
     index_number: "02",
-    title: "Brand / Social Media",
+    title: "Brand",
     tagline: "Distinctive positioning, visual identity, and editorial content engines.",
     overview:
       "We clarify what makes category leaders unmistakable and translate strategy into cohesive visual systems and high-signal social storytelling.",
@@ -219,9 +219,9 @@ const FALLBACK_SERVICE_BRANCHES: CmsServiceBranchPayload[] = [
   },
   {
     id: "srv-ai",
-    slug: "ai",
+    slug: "automate",
     index_number: "03",
-    title: "AI",
+    title: "Automate",
     tagline: "Applied intelligence, workflow automation, and custom agentic tooling.",
     overview:
       "We move teams past AI demos into production workflows—integrating retrieval systems, custom agents, and intelligent product interfaces.",
