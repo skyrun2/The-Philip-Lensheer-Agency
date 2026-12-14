@@ -1,12 +1,13 @@
-export const AGENCY_NAME = "The Philip Agency";
+export const AGENCY_NAME = "The Philip Lensheer Agency";
+export const AGENCY_SHORT_NAME = "TPLA";
 export const AGENCY_EMAIL = "hello@thephilip.agency";
 export const AGENCY_PHONE_DISPLAY = "+1 (555) 010-9988";
 export const AGENCY_PHONE_HREF = "tel:+15550109988";
 export const AGENCY_WHATSAPP_DISPLAY = "+234 916 059 1000";
 export const AGENCY_WHATSAPP_URL =
-  "https://wa.me/2349160591000?text=Hello%20The%20Philip%20Agency%2C%20I%E2%80%99d%20like%20to%20discuss%20a%20project.";
+  "https://wa.me/2349160591000?text=Hello%20The%20Philip%20Lensheer%20Agency%2C%20I%E2%80%99d%20like%20to%20discuss%20a%20project.";
 export const AGENCY_REGISTERED_ENTITY =
-  "The Philip Agency LLC, Wyoming, United States";
+  "The Philip Lensheer Agency LLC, Wyoming, United States";
 export const AGENCY_STUDIO_ADDRESS =
   "Mulliner Towers, 39 Alfred Rewane Road, Ikoyi, Lagos";
 export const AGENCY_OFFICE_HOURS = [

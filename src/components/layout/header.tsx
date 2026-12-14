@@ -164,8 +164,12 @@ export function Header() {
       )}
     >
       <div className="mx-auto flex h-15 max-w-(--spacing-container) items-center justify-between px-6 min-[720px]:h-20 lg:px-12">
-        <Link href="/" onClick={handleLinkClick} aria-label="Home">
-          <AgencyLogo />
+        <Link
+          href="/"
+          onClick={handleLinkClick}
+          aria-label="The Philip Lensheer Agency — Home"
+        >
+          <AgencyLogo isResponsive />
         </Link>
 
         <div className="hidden items-center gap-8 md:flex">

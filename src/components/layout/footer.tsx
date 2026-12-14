@@ -99,7 +99,7 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-10">
           {/* Column 1: Brand Identity & Positioning Statement */}
           <div className="lg:col-span-4">
-            <AgencyLogo />
+            <AgencyLogo isResponsive />
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-ink-secondary">
               {AGENCY_NAME} is a multidisciplinary digital practice specializing
               in software engineering, brand identity systems, and applied AI
