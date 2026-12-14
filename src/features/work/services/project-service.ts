@@ -9,10 +9,12 @@ function mapCmsProject(payload: CmsProjectPayload): Project {
     clientName: payload.client_name,
     branchSlug: payload.branch_slug,
     branchLabel: payload.branch_label,
+    subServices: payload.sub_services ?? [],
     year: payload.year,
     summary: payload.summary,
     challenge: payload.challenge,
     outcome: payload.outcome,
+    imageUrl: payload.image_url,
     metrics: payload.metrics,
     isFeatured: payload.is_featured,
   };

@@ -6,7 +6,6 @@ import {
 import type {
   BentoSlot,
   ServiceBranch,
-  SubService,
 } from "../types/service-types";
 
 function mapCmsBentoSlot(slotPayload: CmsBentoSlotPayload): BentoSlot {
@@ -74,23 +73,4 @@ export async function getServiceBranchBySlug(
 ): Promise<ServiceBranch | null> {
   const branches = await getServiceBranches();
   return branches.find((branch) => branch.slug === branchSlug) ?? null;
-}
-
-export async function getSubServiceBySlugs(
-  branchSlug: string,
-  subServiceSlug: string,
-): Promise<{ branch: ServiceBranch; subService: SubService } | null> {
-  const branch = await getServiceBranchBySlug(branchSlug);
-  if (!branch) {
-    return null;
-  }
-
-  const subService =
-    branch.subServices.find((item) => item.slug === subServiceSlug) ?? null;
-
-  if (!subService) {
-    return null;
-  }
-
-  return { branch, subService };
 }

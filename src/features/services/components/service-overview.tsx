@@ -11,7 +11,7 @@ export function ServiceOverview({ branches }: ServiceOverviewProps) {
     <>
       <ServicesHero />
 
-      <section className="mx-auto max-w-(--spacing-container) px-6 py-20 lg:px-12">
+      <section className="w-full py-20 md:mx-auto md:max-w-(--spacing-container) md:px-6 lg:px-12">
         <div className="divide-y divide-border">
           {branches.map((branch, index) => (
             <BranchOperationsSlider

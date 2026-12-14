@@ -10,6 +10,8 @@ function mapCmsArticle(payload: CmsArticlePayload): Article {
     publishedAt: payload.published_at,
     readingTimeMinutes: payload.reading_time_minutes,
     excerpt: payload.excerpt,
+    coverImageUrl: payload.cover_image_url,
+    aspectRatio: payload.aspect_ratio ?? "wide",
     bodyParagraphs: payload.body_paragraphs,
   };
 }

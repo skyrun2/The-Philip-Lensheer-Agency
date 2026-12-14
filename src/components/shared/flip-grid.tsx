@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useRef,
   type ReactNode,
@@ -10,24 +11,37 @@ import {
   HERO_ACTIVE_INVERSE_TILE_COUNT,
   HERO_GRID_TILE_SIZE_PX,
   HERO_HALF_FLIP_DURATION_MS,
+  HERO_MOBILE_ACTIVE_INVERSE_TILE_COUNT,
 } from "@/constants/hero-grid-constants";
 import { useFlipGrid } from "@/hooks/use-flip-grid";
 import { cn } from "@/utils/cn";
 
+export interface FlipGridMetrics {
+  cols: number;
+  rows: number;
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+}
+
 export interface FlipGridHandle {
   triggerProtectedZoneWave: () => void;
   triggerRandomTripletFlip: () => void;
+  getGridMetrics: () => FlipGridMetrics | null;
 }
 
 export interface FlipGridProps {
   tileSizePx?: number;
   activeInverseTileCount?: number;
+  mobileActiveInverseTileCount?: number;
   isProtectedZoneEnabled?: boolean;
   protectedZoneColRatio?: number;
   protectedZoneRowRatio?: number;
   isLoadWaveEnabled?: boolean;
   protectedZoneAriaLabel?: string;
   onProtectedZoneClick?: () => void;
+  onGridMetricsChange?: (metrics: FlipGridMetrics) => void;
   protectedZoneClassName?: string;
   children?: ReactNode;
   className?: string;
@@ -38,12 +52,14 @@ export const FlipGrid = forwardRef<FlipGridHandle, FlipGridProps>(
     {
       tileSizePx = HERO_GRID_TILE_SIZE_PX,
       activeInverseTileCount = HERO_ACTIVE_INVERSE_TILE_COUNT,
+      mobileActiveInverseTileCount = HERO_MOBILE_ACTIVE_INVERSE_TILE_COUNT,
       isProtectedZoneEnabled = true,
       protectedZoneColRatio = 0.64,
       protectedZoneRowRatio = 0.48,
       isLoadWaveEnabled = true,
       protectedZoneAriaLabel = "Interactive center zone",
       onProtectedZoneClick,
+      onGridMetricsChange,
       protectedZoneClassName,
       children,
       className,
@@ -55,7 +71,6 @@ export const FlipGrid = forwardRef<FlipGridHandle, FlipGridProps>(
     const {
       dimensions,
       tiles,
-      protectedBounds,
       restingInverseKeys,
       hoveredKeys,
       transientAnimations,
@@ -71,6 +86,7 @@ export const FlipGrid = forwardRef<FlipGridHandle, FlipGridProps>(
       containerRef,
       tileSizePx,
       activeInverseTileCount,
+      mobileActiveInverseTileCount,
       isProtectedZoneEnabled,
       protectedZoneColRatio,
       protectedZoneRowRatio,
@@ -82,22 +98,49 @@ export const FlipGrid = forwardRef<FlipGridHandle, FlipGridProps>(
       () => ({
         triggerProtectedZoneWave,
         triggerRandomTripletFlip,
+        getGridMetrics: () => {
+          const el = containerRef.current;
+          if (!el) return null;
+          const rect = el.getBoundingClientRect();
+          return {
+            cols: dimensions.cols,
+            rows: dimensions.rows,
+            width: rect.width,
+            height: rect.height,
+            left: rect.left,
+            top: rect.top,
+          };
+        },
       }),
-      [triggerProtectedZoneWave, triggerRandomTripletFlip],
+      [
+        dimensions.cols,
+        dimensions.rows,
+        triggerProtectedZoneWave,
+        triggerRandomTripletFlip,
+      ],
     );
 
-    const protectedLeftPercent =
-      (protectedBounds.startCol / dimensions.cols) * 100;
-    const protectedTopPercent =
-      (protectedBounds.startRow / dimensions.rows) * 100;
-    const protectedWidthPercent =
-      ((protectedBounds.endCol - protectedBounds.startCol + 1) /
-        dimensions.cols) *
-      100;
-    const protectedHeightPercent =
-      ((protectedBounds.endRow - protectedBounds.startRow + 1) /
-        dimensions.rows) *
-      100;
+    useEffect(() => {
+      if (!onGridMetricsChange) return;
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      onGridMetricsChange({
+        cols: dimensions.cols,
+        rows: dimensions.rows,
+        width: rect.width,
+        height: rect.height,
+        left: rect.left,
+        top: rect.top,
+      });
+    }, [dimensions.cols, dimensions.rows, onGridMetricsChange]);
+
+    // Derived from the ratios, not the tile count, so the content does not move
+    // when the grid is measured after first paint.
+    const protectedWidthPercent = protectedZoneColRatio * 100;
+    const protectedHeightPercent = protectedZoneRowRatio * 100;
+    const protectedLeftPercent = (100 - protectedWidthPercent) / 2;
+    const protectedTopPercent = (100 - protectedHeightPercent) / 2;
 
     return (
       <div

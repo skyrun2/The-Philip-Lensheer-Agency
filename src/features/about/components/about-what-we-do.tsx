@@ -51,14 +51,16 @@ export function AboutWhatWeDo() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           {/* Left Eyebrow Column */}
           <div className="lg:col-span-3">
-            <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
-              What We Do
-            </p>
+            <EditorialReveal direction="left" distancePx={26}>
+              <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
+                What We Do
+              </p>
+            </EditorialReveal>
           </div>
 
           {/* Right Editorial Statement + 3 Branch Columns (Build, Brand, Automate) */}
           <div className="lg:col-span-9">
-            <EditorialReveal>
+            <EditorialReveal direction="left" distancePx={32} delaySeconds={0.08}>
               <h2
                 id="about-what-we-do-heading"
                 className="max-w-4xl text-3xl font-medium leading-[1.15] tracking-tight text-ink sm:text-5xl lg:text-[3.25rem]"
@@ -73,29 +75,41 @@ export function AboutWhatWeDo() {
 
             <div className="mt-16 grid grid-cols-1 gap-12 sm:grid-cols-3 sm:gap-8 lg:mt-20">
               {BRANCH_CAPABILITY_COLUMNS.map((column, colIndex) => (
-                <EditorialReveal key={column.slug} delaySeconds={colIndex * 0.08}>
-                  <div>
+                <div key={column.slug}>
+                  <EditorialReveal
+                    direction="left"
+                    distancePx={24}
+                    delaySeconds={0.14 + colIndex * 0.1}
+                  >
                     <Link
                       href={`/services/${column.slug}`}
                       className="inline-flex items-center gap-1.5 text-base font-medium tracking-tight text-ink transition-opacity hover:opacity-65"
                     >
                       <span>{column.title}</span>
                     </Link>
+                  </EditorialReveal>
 
-                    <ul className="mt-6 space-y-3.5">
-                      {column.items.map((item) => (
-                        <li key={item.label}>
+                  <ul className="mt-6 space-y-3.5">
+                    {column.items.map((item, itemIndex) => (
+                      <li key={item.label}>
+                        <EditorialReveal
+                          direction="left"
+                          distancePx={20}
+                          delaySeconds={
+                            0.2 + colIndex * 0.1 + itemIndex * 0.055
+                          }
+                        >
                           <Link
                             href={`/services/${column.slug}/${item.subServiceSlug}`}
-                            className="text-lg font-normal leading-snug text-ink-muted transition-colors hover:text-ink sm:text-xl"
+                            className="inline-block text-lg font-normal leading-snug text-ink-muted transition-colors hover:text-ink sm:text-xl"
                           >
                             {item.label}
                           </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </EditorialReveal>
+                        </EditorialReveal>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
             </div>
           </div>

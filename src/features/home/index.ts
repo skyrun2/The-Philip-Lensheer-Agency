@@ -1,4 +1,8 @@
 export { HomeHero } from "./components/home-hero";
+export { HomeBrandSection } from "./components/home-brand-section";
+export { HomeOfferingsShowcase } from "./components/home-offerings-showcase";
+export { HomeLiveStageReel } from "./components/home-live-stage-reel";
+export { HomeRivetSection } from "./components/home-rivet-section";
 export { HomeServicesPreview } from "./components/home-services-preview";
 export {
   HomeFocusSection,

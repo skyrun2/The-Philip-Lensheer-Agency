@@ -53,10 +53,12 @@ export interface CmsProjectPayload {
   client_name: string;
   branch_slug: string;
   branch_label: string;
+  sub_services: string[];
   year: string;
   summary: string;
   challenge: string;
   outcome: string;
+  image_url: string;
   metrics: { label: string; value: string }[];
   is_featured: boolean;
 }
@@ -69,5 +71,7 @@ export interface CmsArticlePayload {
   published_at: string;
   reading_time_minutes: number;
   excerpt: string;
+  cover_image_url: string;
+  aspect_ratio?: "tall" | "wide" | "square";
   body_paragraphs: string[];
 }

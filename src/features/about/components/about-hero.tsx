@@ -239,6 +239,7 @@ export function AboutHero() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
 
+  const [isTextEntered, setIsTextEntered] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
   const [activeSlotCount, setActiveSlotCount] = useState(4);
   const [activeBranch, setActiveBranch] = useState<AgencyBranch>("build");
@@ -263,9 +264,16 @@ export function AboutHero() {
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
-      setHasEntered(true);
+      setIsTextEntered(true);
     });
-    return () => window.cancelAnimationFrame(frameId);
+    const galleryTimerId = window.setTimeout(() => {
+      setHasEntered(true);
+    }, 850);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(galleryTimerId);
+    };
   }, []);
 
   useEffect(() => {
@@ -464,22 +472,65 @@ export function AboutHero() {
       <div className="mx-auto max-w-(--spacing-container) px-6 lg:px-12">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-3">
-            <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
-              Who We Are
-            </p>
+            <div className="overflow-hidden">
+              <p
+                style={{
+                  transform: isTextEntered
+                    ? "translate3d(0, 0, 0)"
+                    : "translate3d(0, 100%, 0)",
+                  opacity: isTextEntered ? 1 : 0,
+                }}
+                className="font-mono text-xs uppercase tracking-widest text-ink-muted transition-[transform,opacity] duration-700 ease-out"
+              >
+                Who We Are
+              </p>
+            </div>
           </div>
 
           <div className="lg:col-span-9">
             <h1 className="max-w-4xl text-3xl font-medium leading-[1.12] tracking-tight text-ink sm:text-5xl lg:text-[3.5rem]">
-              <span>{AGENCY_NAME} is a digital practice</span>{" "}
-              <span className="text-ink-muted">
-                shaping how ambitious companies build software, express their
-                brand, and deploy intelligence.
+              <span className="block overflow-hidden pb-1">
+                <span
+                  style={{
+                    transform: isTextEntered
+                      ? "translate3d(0, 0, 0)"
+                      : "translate3d(0, 100%, 0)",
+                    opacity: isTextEntered ? 1 : 0,
+                    transitionDelay: isTextEntered ? "80ms" : "0ms",
+                  }}
+                  className="block transition-[transform,opacity] duration-800 ease-out"
+                >
+                  {AGENCY_NAME} is a digital practice
+                </span>
+              </span>
+              <span className="block overflow-hidden pb-1">
+                <span
+                  style={{
+                    transform: isTextEntered
+                      ? "translate3d(0, 0, 0)"
+                      : "translate3d(0, 100%, 0)",
+                    opacity: isTextEntered ? 1 : 0,
+                    transitionDelay: isTextEntered ? "180ms" : "0ms",
+                  }}
+                  className="block text-ink-muted transition-[transform,opacity] duration-800 ease-out"
+                >
+                  shaping how ambitious companies build software, express their
+                  brand, and deploy intelligence.
+                </span>
               </span>
             </h1>
 
             {/* Branch Filter Pills + Side-Scroll Controls */}
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+            <div
+              style={{
+                opacity: isTextEntered ? 1 : 0,
+                transitionDelay: isTextEntered ? "360ms" : "0ms",
+              }}
+              className={cn(
+                "mt-8 flex flex-wrap items-center justify-between gap-4 transition-opacity duration-700 ease-out",
+                !isTextEntered && "pointer-events-none",
+              )}
+            >
               <div
                 role="tablist"
                 aria-label="Agency practice branches"

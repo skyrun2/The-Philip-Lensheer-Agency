@@ -4,15 +4,10 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "motion/react";
 import { DominoFlipGridText } from "@/components/shared/domino-flip-grid-text";
+import { TwinCursorFillButtons } from "@/components/ui/twin-cursor-fill-buttons";
 
 const BRAND_HERO_IMAGE_URL =
   "https://unsplash.com/photos/K4sl1pmwb3w/download?force=true&w=2400";
-
-const BRAND_PILLARS = [
-  "Brand Creation",
-  "Brand Design",
-  "Social Media Handling",
-] as const;
 
 const HEADLINE_LINES = [
   { text: "Shaping brands", muted: false },
@@ -50,7 +45,7 @@ export function BrandHero() {
       aria-label="Brand Creation, Design, and Social Media"
       className="relative min-h-[125svh] w-full overflow-hidden sm:min-h-[140svh] lg:min-h-[152svh] border-b border-border bg-[#595959] text-canvas"
     >
-      {/* Stage 1: Slanted Rise Starting 10% From Top (Left Edge Aligns Top First) */}
+      {/* Stage 1: Background Image Loads First */}
       <motion.div
         initial={{
           opacity: 0,
@@ -119,30 +114,38 @@ export function BrandHero() {
         />
       </motion.div>
 
-      {/* Stage 2 (Simultaneous Top Grid): Translucent Tinted Flip-Grid Banner Over Top of Image */}
-      <div className="relative z-20">
+      {/* Stage 2 (After Background Image Lands): Header Domino Flip-Grid Sequence */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={hasBackgroundLanded ? { opacity: 1 } : { opacity: 0 }}
+        transition={{ duration: 0.28, ease: "easeOut" }}
+        className="relative z-20"
+      >
         <DominoFlipGridText
           text="Craft your identity"
           variant="translucent-overlay"
           startTriggered={hasBackgroundLanded}
-          dominoStepDelayMs={42}
-          flipDurationMs={640}
+          dominoStepDelayMs={36}
+          flipDurationMs={580}
         />
-      </div>
+      </motion.div>
 
-      {/* Stage 2 (Simultaneous Hero Copy): Foreground Content Rising From Masked Baselines */}
+      {/* Foreground Content: Big Text Rises From Base After Header, Then Top-Left & Top-Right Run In */}
       <div className="relative z-10 mx-auto flex min-h-[111svh] max-w-(--spacing-container) flex-col justify-between px-6 pt-10 pb-16 sm:min-h-[126svh] sm:px-8 sm:pt-14 sm:pb-24 lg:min-h-[138svh] lg:px-12">
-        {/* Top Utility & Branch Index Bar */}
-        <div className="overflow-hidden ">
+        {/* Top Utility & Branch Index Bar: Enters From Left and Right After Big Headline */}
+        <div className="flex flex-wrap items-center justify-between gap-4 overflow-hidden">
           <motion.div
-            initial={{ y: "110%", opacity: 0 }}
+            initial={{ x: -48, opacity: 0 }}
             animate={
               hasBackgroundLanded
-                ? { y: "0%", opacity: 1 }
-                : { y: "110%", opacity: 0 }
+                ? { x: 0, opacity: 1 }
+                : { x: -48, opacity: 0 }
             }
-            transition={{ duration: 0.72, ease: RESURRECT_EASE }}
-            className="flex flex-wrap items-center justify-between gap-4"
+            transition={{
+              duration: 0.72,
+              delay: 1.62,
+              ease: RESURRECT_EASE,
+            }}
           >
             <Link
               href="/services"
@@ -150,22 +153,29 @@ export function BrandHero() {
             >
               ← All Services
             </Link>
+          </motion.div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {/* <span className="font-mono text-xs uppercase tracking-widest text-canvas/65">
-                Branch (02)
-              </span>
-              <span aria-hidden="true" className="text-canvas/35">
-                /
-              </span> */}
-              <span className="font-mono text-xs uppercase tracking-widest text-canvas">
-                Brand
-              </span>
-            </div>
+          <motion.div
+            initial={{ x: 48, opacity: 0 }}
+            animate={
+              hasBackgroundLanded
+                ? { x: 0, opacity: 1 }
+                : { x: 48, opacity: 0 }
+            }
+            transition={{
+              duration: 0.72,
+              delay: 1.62,
+              ease: RESURRECT_EASE,
+            }}
+            className="flex flex-wrap items-center gap-3"
+          >
+            <span className="font-mono text-xs uppercase tracking-widest text-canvas">
+              Brand
+            </span>
           </motion.div>
         </div>
 
-        {/* Center-Left Editorial Statement (Exo Ape Inspired Alignment, Project Typography) */}
+        {/* Center-Left Editorial Statement: Rises From Masked Base After Header Text */}
         <div className="my-auto py-14 sm:py-24 lg:py-32">
           <motion.div style={{ y: eyebrowY }} className="will-change-transform">
             <div className="overflow-hidden">
@@ -178,7 +188,7 @@ export function BrandHero() {
                 }
                 transition={{
                   duration: 0.75,
-                  delay: 0.04,
+                  delay: 0.92,
                   ease: RESURRECT_EASE,
                 }}
                 className="font-mono text-[11px] uppercase tracking-[0.18em] text-canvas/75 sm:text-xs sm:tracking-[0.22em]"
@@ -201,7 +211,7 @@ export function BrandHero() {
                     }
                     transition={{
                       duration: 0.85,
-                      delay: 0.08 + idx * 0.08,
+                      delay: 0.98 + idx * 0.08,
                       ease: RESURRECT_EASE,
                     }}
                     className={
@@ -232,7 +242,7 @@ export function BrandHero() {
                   }
                   transition={{
                     duration: 0.85,
-                    delay: 0.24,
+                    delay: 1.48,
                     ease: RESURRECT_EASE,
                   }}
                   className="max-w-xl text-lg leading-relaxed text-canvas/85 sm:text-xl"
@@ -241,32 +251,6 @@ export function BrandHero() {
                   complete visual design systems and disciplined social media
                   handling—turning scattered presence into unmistakable authority.
                 </motion.p>
-              </div>
-
-              <div className="mt-7 overflow-hidden">
-                <motion.ul
-                  initial={{ y: "115%", opacity: 0 }}
-                  animate={
-                    hasBackgroundLanded
-                      ? { y: "0%", opacity: 1 }
-                      : { y: "115%", opacity: 0 }
-                  }
-                  transition={{
-                    duration: 0.78,
-                    delay: 0.32,
-                    ease: RESURRECT_EASE,
-                  }}
-                  className="flex flex-wrap gap-2.5"
-                >
-                  {BRAND_PILLARS.map((pillar) => (
-                    <li
-                      key={pillar}
-                      className="border border-canvas/25 bg-canvas/10 px-3.5 py-1.5 font-mono text-xs uppercase tracking-wider text-canvas backdrop-blur-xs"
-                    >
-                      {pillar}
-                    </li>
-                  ))}
-                </motion.ul>
               </div>
             </div>
           </motion.div>
@@ -286,24 +270,31 @@ export function BrandHero() {
             }
             transition={{
               duration: 0.8,
-              delay: 0.36,
+              delay: 1.78,
               ease: RESURRECT_EASE,
             }}
-            className="flex flex-wrap items-center gap-4"
           >
-            <Link
-              href="/our-work"
-              className="inline-flex items-center justify-center rounded-full bg-canvas px-7 py-3.5 text-sm font-medium tracking-tight text-ink transition-opacity hover:opacity-85"
-            >
-              View Work
-            </Link>
-
-            <Link
-              href="/contact?branch=brand"
-              className="inline-flex items-center justify-center rounded-full border border-canvas/45 bg-ink/35 px-7 py-3.5 text-sm font-medium tracking-tight text-canvas backdrop-blur-xs transition-colors hover:border-canvas hover:bg-canvas/15"
-            >
-              Start a Project
-            </Link>
+            <TwinCursorFillButtons
+              leftButton={{
+                label: "View Work",
+                href: "/our-work",
+                hasArrow: false,
+                defaultBgClassName: "bg-canvas",
+                hoverBgClassName: "bg-ink",
+                defaultTextClassName: "text-ink",
+                hoverTextClassName: "text-canvas",
+                className: "border-canvas/45 px-7 py-3.5 text-sm",
+              }}
+              rightButton={{
+                label: "Start a Project",
+                href: "/contact?branch=brand",
+                defaultBgClassName: "bg-ink/35 backdrop-blur-xs",
+                hoverBgClassName: "bg-canvas",
+                defaultTextClassName: "text-canvas",
+                hoverTextClassName: "text-ink",
+                className: "border-canvas/45 px-7 py-3.5 text-sm",
+              }}
+            />
           </motion.div>
         </motion.div>
       </div>

@@ -16,6 +16,8 @@ import {
   HERO_HOVER_LEAVE_FLIP_DURATION_MS,
   HERO_LOAD_WAVE_STEP_DELAY_MS,
   HERO_LOAD_WAVE_WRIGGLE_AMPLITUDE_MS,
+  HERO_MOBILE_ACTIVE_INVERSE_TILE_COUNT,
+  HERO_MOBILE_BREAKPOINT_PX,
   HERO_TEXT_FLIP_DURATION_MS,
   HERO_TEXT_WAVE_STEP_DELAY_MS,
   HERO_TRIPLET_FLIP_LENGTH,
@@ -50,6 +52,7 @@ export interface UseFlipGridOptions {
   containerRef: RefObject<HTMLElement | null>;
   tileSizePx?: number;
   activeInverseTileCount?: number;
+  mobileActiveInverseTileCount?: number;
   isProtectedZoneEnabled?: boolean;
   protectedZoneColRatio?: number;
   protectedZoneRowRatio?: number;
@@ -62,10 +65,22 @@ export interface FlipGridTileDescriptor {
   key: string;
 }
 
+function resolveTargetInverseTileCount(
+  widthPx: number,
+  desktopCount: number,
+  mobileCount: number,
+): number {
+  if (widthPx > 0 && widthPx < HERO_MOBILE_BREAKPOINT_PX) {
+    return Math.min(desktopCount, mobileCount);
+  }
+  return desktopCount;
+}
+
 export function useFlipGrid({
   containerRef,
   tileSizePx = HERO_GRID_TILE_SIZE_PX,
   activeInverseTileCount = HERO_ACTIVE_INVERSE_TILE_COUNT,
+  mobileActiveInverseTileCount = HERO_MOBILE_ACTIVE_INVERSE_TILE_COUNT,
   isProtectedZoneEnabled = true,
   protectedZoneColRatio = 0.64,
   protectedZoneRowRatio = 0.48,
@@ -183,9 +198,11 @@ export function useFlipGrid({
     }
 
     const rect = containerElement.getBoundingClientRect();
+    const measuredWidth = rect.width || window.innerWidth;
+    const measuredHeight = rect.height || window.innerHeight - 80;
     const nextDimensions = calculateGridDimensions(
-      rect.width || window.innerWidth,
-      rect.height || window.innerHeight - 80,
+      measuredWidth,
+      measuredHeight,
       tileSizePx,
     );
     setDimensions(nextDimensions);
@@ -228,13 +245,19 @@ export function useFlipGrid({
       }
     }
 
+    const targetInverseCount = resolveTargetInverseTileCount(
+      measuredWidth,
+      activeInverseTileCount,
+      mobileActiveInverseTileCount,
+    );
+
     const seedTimerId = window.setTimeout(() => {
       const initialInverseKeys = pickRandomAvailableTileKeys(
         nextDimensions.rows,
         nextDimensions.cols,
         bounds,
         new Set(),
-        activeInverseTileCount,
+        targetInverseCount,
       );
       setRestingInverseKeys(new Set(initialInverseKeys));
     }, Math.min(maxWaveDelayMs + 280, 1800));
@@ -247,13 +270,14 @@ export function useFlipGrid({
     containerRef,
     isLoadWaveEnabled,
     isProtectedZoneEnabled,
+    mobileActiveInverseTileCount,
     protectedZoneColRatio,
     protectedZoneRowRatio,
     tileSizePx,
     triggerTransientAnimation,
   ]);
 
-  // Recalculate dimensions smoothly on resize
+  // Recalculate dimensions and resting inverse tile cap smoothly on resize
   useEffect(() => {
     const handleResize = () => {
       const containerElement = containerRef.current;
@@ -261,14 +285,60 @@ export function useFlipGrid({
         return;
       }
       const rect = containerElement.getBoundingClientRect();
-      setDimensions(
-        calculateGridDimensions(rect.width, rect.height, tileSizePx),
+      const nextDimensions = calculateGridDimensions(
+        rect.width,
+        rect.height,
+        tileSizePx,
       );
+      setDimensions(nextDimensions);
+
+      const targetInverseCount = resolveTargetInverseTileCount(
+        rect.width || window.innerWidth,
+        activeInverseTileCount,
+        mobileActiveInverseTileCount,
+      );
+      const nextBounds = isProtectedZoneEnabled
+        ? calculateTextZoneBounds(nextDimensions.rows, nextDimensions.cols, {
+            colRatio: protectedZoneColRatio,
+            rowRatio: protectedZoneRowRatio,
+          })
+        : { startRow: -1, endRow: -1, startCol: -1, endCol: -1 };
+
+      setRestingInverseKeys((previous) => {
+        if (previous.size === 0 || previous.size === targetInverseCount) {
+          return previous;
+        }
+        if (previous.size > targetInverseCount) {
+          return new Set(Array.from(previous).slice(0, targetInverseCount));
+        }
+        const neededCount = targetInverseCount - previous.size;
+        const additionalKeys = pickRandomAvailableTileKeys(
+          nextDimensions.rows,
+          nextDimensions.cols,
+          nextBounds,
+          previous,
+          neededCount,
+        );
+        if (additionalKeys.length === 0) {
+          return previous;
+        }
+        const next = new Set(previous);
+        additionalKeys.forEach((key) => next.add(key));
+        return next;
+      });
     };
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, [containerRef, tileSizePx]);
+  }, [
+    activeInverseTileCount,
+    containerRef,
+    isProtectedZoneEnabled,
+    mobileActiveInverseTileCount,
+    protectedZoneColRatio,
+    protectedZoneRowRatio,
+    tileSizePx,
+  ]);
 
   // Cleanup active timers on unmount
   useEffect(() => {

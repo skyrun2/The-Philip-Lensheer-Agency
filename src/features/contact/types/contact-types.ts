@@ -1,15 +1,12 @@
-export type ContactSubmissionKind = "project" | "collaborate";
+export type ContactDeliveryChannel = "whatsapp" | "email";
 
 export interface ContactInquiryPayload {
-  inquiryKind?: ContactSubmissionKind;
-  fullName: string;
-  email: string;
-  companyName: string;
-  selectedBranchSlug: string;
-  message: string;
-  portfolioUrl?: string;
-  experienceLevel?: string;
-  attachmentNames?: string[];
+  channel: ContactDeliveryChannel;
+  fullName?: string;
+  email?: string;
+  phoneNumber?: string;
+  selectedInterests: string[];
+  projectBrief?: string;
 }
 
 export interface ContactSubmissionResult {

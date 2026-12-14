@@ -18,10 +18,21 @@ export const CMS_API_BASE_URL = process.env.NEXT_PUBLIC_CMS_API_URL ?? "";
 export interface NavigationItem {
   label: string;
   href: string;
+  children?: NavigationItem[];
 }
 
+export const SERVICE_SUB_BRANCH_ITEMS: NavigationItem[] = [
+  { label: "Build", href: "/services/build" },
+  { label: "Brand", href: "/services/brand" },
+  { label: "Automate", href: "/services/automate" },
+];
+
 export const PRIMARY_NAVIGATION_ITEMS: NavigationItem[] = [
-  { label: "Services", href: "/services" },
+  {
+    label: "Services",
+    href: "/services",
+    children: SERVICE_SUB_BRANCH_ITEMS,
+  },
   { label: "Our Work", href: "/our-work" },
   { label: "Digital Blog", href: "/digital-blog" },
   { label: "About", href: "/about" },

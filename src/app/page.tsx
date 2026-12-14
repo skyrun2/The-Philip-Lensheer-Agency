@@ -1,23 +1,29 @@
 import {
+  HomeBrandSection,
   HomeFeaturedWork,
   HomeFocusSection,
   HomeHero,
-  HomeServicesPreview,
+  HomeOfferingsShowcase,
+  // HomeRivetSection,
+  // HomeServicesPreview,
   HomeTestimonialsSection,
 } from "@/features/home";
-import { getServiceBranches } from "@/features/services";
+// import { getServiceBranches } from "@/features/services";
 import { getFeaturedProjects } from "@/features/work";
 
 export default async function HomePage() {
-  const [branches, featuredProjects] = await Promise.all([
-    getServiceBranches(),
+  const [featuredProjects] = await Promise.all([
+    // getServiceBranches(),
     getFeaturedProjects(),
   ]);
 
   return (
     <>
       <HomeHero />
-      <HomeServicesPreview branches={branches} />
+      <HomeBrandSection />
+      <HomeOfferingsShowcase />
+      {/* <HomeRivetSection /> */}
+      {/* <HomeServicesPreview branches={branches} /> */}
       <HomeFocusSection />
       <HomeFeaturedWork projects={featuredProjects} />
       <HomeTestimonialsSection />

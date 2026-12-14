@@ -88,6 +88,42 @@ export function calculateOrganicWaveDelayMs(
   return Math.max(0, Math.round(rawDelay));
 }
 
+interface WeightedTileCandidate {
+  key: string;
+  weight: number;
+}
+
+function sampleWeightedCandidates(
+  pool: WeightedTileCandidate[],
+  count: number,
+): string[] {
+  const remaining = [...pool];
+  const selected: string[] = [];
+
+  while (selected.length < count && remaining.length > 0) {
+    let totalWeight = 0;
+    for (let idx = 0; idx < remaining.length; idx += 1) {
+      totalWeight += remaining[idx].weight;
+    }
+
+    let threshold = Math.random() * totalWeight;
+    let chosenIndex = remaining.length - 1;
+
+    for (let idx = 0; idx < remaining.length; idx += 1) {
+      threshold -= remaining[idx].weight;
+      if (threshold <= 0) {
+        chosenIndex = idx;
+        break;
+      }
+    }
+
+    selected.push(remaining[chosenIndex].key);
+    remaining.splice(chosenIndex, 1);
+  }
+
+  return selected;
+}
+
 export function pickRandomAvailableTileKeys(
   rows: number,
   cols: number,
@@ -95,26 +131,41 @@ export function pickRandomAvailableTileKeys(
   excludedKeys: Set<string>,
   count: number,
 ): string[] {
-  const candidates: string[] = [];
+  const topBottomCandidates: WeightedTileCandidate[] = [];
+  const sideEdgeFallbackCandidates: WeightedTileCandidate[] = [];
+  const hasVerticalZoneBounds = bounds.startRow >= 0 && bounds.endRow >= 0;
 
   for (let row = 0; row < rows; row += 1) {
+    const isSideEdgeRow =
+      hasVerticalZoneBounds && row >= bounds.startRow && row <= bounds.endRow;
+    const verticalEdgeDistance = Math.min(row, rows - 1 - row);
+    const verticalGravityWeight = 1 / (1 + verticalEdgeDistance * 1.5);
+
     for (let col = 0; col < cols; col += 1) {
       if (isTileInTextZone(row, col, bounds)) {
         continue;
       }
       const key = getTileKey(row, col);
-      if (!excludedKeys.has(key)) {
-        candidates.push(key);
+      if (excludedKeys.has(key)) {
+        continue;
+      }
+
+      if (isSideEdgeRow) {
+        sideEdgeFallbackCandidates.push({ key, weight: 1 });
+      } else {
+        topBottomCandidates.push({ key, weight: verticalGravityWeight });
       }
     }
   }
 
-  for (let index = candidates.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    const current = candidates[index];
-    candidates[index] = candidates[swapIndex];
-    candidates[swapIndex] = current;
+  const primarySelection = sampleWeightedCandidates(topBottomCandidates, count);
+  if (primarySelection.length >= count) {
+    return primarySelection;
   }
 
-  return candidates.slice(0, count);
+  const fallbackSelection = sampleWeightedCandidates(
+    sideEdgeFallbackCandidates,
+    count - primarySelection.length,
+  );
+  return [...primarySelection, ...fallbackSelection];
 }

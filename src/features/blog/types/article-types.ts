@@ -1,3 +1,5 @@
+export type ArticleCardAspectRatio = "tall" | "wide" | "square";
+
 export interface Article {
   id: string;
   slug: string;
@@ -6,5 +8,7 @@ export interface Article {
   publishedAt: string;
   readingTimeMinutes: number;
   excerpt: string;
+  coverImageUrl: string;
+  aspectRatio: ArticleCardAspectRatio;
   bodyParagraphs: string[];
 }

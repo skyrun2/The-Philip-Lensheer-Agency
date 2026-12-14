@@ -316,12 +316,15 @@ const FALLBACK_PROJECTS: CmsProjectPayload[] = [
     slug: "monolith-cloud",
     title: "Monolith Cloud Platform",
     client_name: "Monolith Systems",
-    branch_slug: "build-code",
-    branch_label: "Build / Code",
+    branch_slug: "build",
+    branch_label: "Build",
+    sub_services: ["Flagship Websites", "Performance Review & SEO"],
     year: "2026",
     summary: "Re-architecting a developer infrastructure brand and headless documentation engine.",
     challenge: "Fragmented marketing pages and slow release cycles stalled enterprise adoption.",
     outcome: "Unified Next.js architecture paired with a structured custom CMS workflow.",
+    image_url:
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=85",
     metrics: [
       { label: "Page Load", value: "-64%" },
       { label: "Enterprise Demos", value: "+42%" },
@@ -333,12 +336,15 @@ const FALLBACK_PROJECTS: CmsProjectPayload[] = [
     slug: "kinetix-identity",
     title: "Category Redefinition & Social Engine",
     client_name: "Kinetix Labs",
-    branch_slug: "brand-social-media",
-    branch_label: "Brand / Social Media",
+    branch_slug: "brand",
+    branch_label: "Brand",
+    sub_services: ["Brand Identity Systems", "Social Media Direction"],
     year: "2026",
     summary: "Monochrome editorial identity and executive social publishing system.",
     challenge: "Blending into a crowded B2B landscape with generic visual tropes.",
     outcome: "High-contrast identity and modular campaign templates across social channels.",
+    image_url:
+      "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=1400&q=85",
     metrics: [
       { label: "Organic Reach", value: "3.4x" },
       { label: "Brand Recall", value: "+58%" },
@@ -350,17 +356,80 @@ const FALLBACK_PROJECTS: CmsProjectPayload[] = [
     slug: "veritas-agent-ops",
     title: "Autonomous Research Copilot",
     client_name: "Veritas Legal",
-    branch_slug: "ai",
-    branch_label: "AI",
+    branch_slug: "automate",
+    branch_label: "Automate",
+    sub_services: ["Domain-Grounded Chatbots", "AI Systems in Sites"],
     year: "2026",
     summary: "Domain-grounded retrieval workspace and citation verification interface.",
     challenge: "Analysts spent 18+ hours weekly cross-referencing regulatory filings manually.",
     outcome: "Production AI workspace with verifiable source citations and audit logs.",
+    image_url:
+      "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=85",
     metrics: [
       { label: "Review Time", value: "-71%" },
       { label: "Citation Accuracy", value: "99.2%" },
     ],
     is_featured: true,
+  },
+  {
+    id: "proj-04",
+    slug: "atelier-vesper-commerce",
+    title: "Headless Flagship & Drop Engine",
+    client_name: "Atelier Vesper",
+    branch_slug: "build",
+    branch_label: "Build",
+    sub_services: ["E-Commerce Storefronts", "AI-Generated Content Pipelines"],
+    year: "2026",
+    summary: "Zero-friction commerce flagship paired with an automated brand-locked campaign pipeline.",
+    challenge: "Slow checkout latency and multi-week editorial asset bottlenecks ahead of seasonal drops.",
+    outcome: "Sub-second headless storefront and bespoke visual content engine lifting conversion 42%.",
+    image_url:
+      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1400&q=85",
+    metrics: [
+      { label: "Checkout Conversion", value: "+42%" },
+      { label: "Asset Turnaround", value: "6x" },
+    ],
+    is_featured: true,
+  },
+  {
+    id: "proj-05",
+    slug: "kinetix-field-mobile",
+    title: "Offline-First Field Companion App",
+    client_name: "Kinetix Field",
+    branch_slug: "build",
+    branch_label: "Build",
+    sub_services: ["Mobile Applications", "Zero-to-One MVPs"],
+    year: "2025",
+    summary: "Native-caliber iOS and Android platform with local-first sync and instant telemetry.",
+    challenge: "Field operators lost state and productivity inside dead zones and low-signal sites.",
+    outcome: "120fps offline-first mobile architecture with zero-spinner background reconciliation.",
+    image_url:
+      "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=1400&q=85",
+    metrics: [
+      { label: "Crash-Free Sessions", value: "99.98%" },
+      { label: "Sync Latency", value: "<12ms" },
+    ],
+    is_featured: false,
+  },
+  {
+    id: "proj-06",
+    slug: "soren-vance-executive",
+    title: "Redefining Soren Vance’s Visual Narrative",
+    client_name: "Soren Vance",
+    branch_slug: "brand",
+    branch_label: "Brand",
+    sub_services: ["Notable Figure Identity", "Flagship Websites", "Social Media Direction"],
+    year: "2025",
+    summary: "Executive positioning, personal flagship site, and high-signal social editorial cadence.",
+    challenge: "Fragmented speaking, venture, and advisory presence across disparate channels.",
+    outcome: "Unified monochrome authority system and flagship digital home for keynotes and press.",
+    image_url:
+      "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1400&q=85",
+    metrics: [
+      { label: "Inbound Speaking", value: "+115%" },
+      { label: "Audience Growth", value: "4.1x" },
+    ],
+    is_featured: false,
   },
 ];
 
@@ -369,11 +438,14 @@ const FALLBACK_ARTICLES: CmsArticlePayload[] = [
     id: "art-01",
     slug: "designing-for-headless-longevity",
     title: "Designing for Headless Longevity",
-    category: "Build / Code",
+    category: "Build",
     published_at: "2026-11-18T00:00:00.000Z",
     reading_time_minutes: 5,
     excerpt:
       "Why separating domain contracts from CMS payloads keeps agency and product codebases clean for years.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "tall",
     body_paragraphs: [
       "Most frontend rewrites happen not because frameworks age out, but because external CMS schemas leak directly into UI components.",
       "By isolating payload mappers at the service boundary, your presentation layer remains agnostic to how content is stored or edited.",
@@ -383,11 +455,14 @@ const FALLBACK_ARTICLES: CmsArticlePayload[] = [
     id: "art-02",
     slug: "restraint-as-a-brand-moat",
     title: "Restraint as a Brand Moat",
-    category: "Brand / Social Media",
+    category: "Brand",
     published_at: "2026-10-29T00:00:00.000Z",
     reading_time_minutes: 4,
     excerpt:
       "In an era of synthetic noise, typographic discipline and editorial clarity signal real authority.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "wide",
     body_paragraphs: [
       "When every competitor reaches for louder gradients and heavier motion, monochrome clarity commands immediate attention.",
       "Editorial restraint forces every headline, grid proportion, and interaction to earn its place on the page.",
@@ -397,14 +472,102 @@ const FALLBACK_ARTICLES: CmsArticlePayload[] = [
     id: "art-03",
     slug: "interfaces-after-the-prompt-box",
     title: "Interfaces After the Prompt Box",
-    category: "AI",
+    category: "Automate",
     published_at: "2026-10-04T00:00:00.000Z",
     reading_time_minutes: 6,
     excerpt:
       "How purposeful UI constraints make AI workflows faster, safer, and more predictable.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "square",
     body_paragraphs: [
       "Blank text inputs shift the cognitive burden onto the user. Great AI products encode domain expertise directly into the interface.",
       "Combining structured controls with transparent model reasoning builds lasting user trust.",
+    ],
+  },
+  {
+    id: "art-04",
+    slug: "zero-drift-design-tokens",
+    title: "Zero-Drift Design Tokens at Scale",
+    category: "Build",
+    published_at: "2026-09-21T00:00:00.000Z",
+    reading_time_minutes: 5,
+    excerpt:
+      "Building semantic CSS token architectures that survive multi-brand re-themes without component rewrites.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "wide",
+    body_paragraphs: [
+      "Hardcoded hex values in component trees quietly accumulate maintenance debt until every surface change becomes a search-and-replace marathon.",
+      "Encoding contrast, surface hierarchy, and border elevation as semantic tokens lets whole product suites shift identity cleanly.",
+    ],
+  },
+  {
+    id: "art-05",
+    slug: "latency-budgets-for-agentic-ux",
+    title: "Latency Budgets for Agentic UX",
+    category: "Automate",
+    published_at: "2026-09-08T00:00:00.000Z",
+    reading_time_minutes: 7,
+    excerpt:
+      "Engineering multi-model routers and streaming state machines so AI interfaces feel instantaneous.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "wide",
+    body_paragraphs: [
+      "Users judge intelligence by responsiveness before they ever read a full paragraph. Sub-200ms first-token feedback changes perceived capability.",
+      "Pairing fast intent classification with deterministic JSON tool loops keeps complex workflows predictable under real traffic.",
+    ],
+  },
+  {
+    id: "art-06",
+    slug: "executive-presence-in-monochrome",
+    title: "Executive Presence in Monochrome",
+    category: "Brand",
+    published_at: "2026-08-24T00:00:00.000Z",
+    reading_time_minutes: 4,
+    excerpt:
+      "How founders and technical leaders build unmistakable digital authority without chasing ephemeral trends.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "square",
+    body_paragraphs: [
+      "Category-defining founders rarely sound like everyone else in their feed. Their visual and editorial cadence mirrors the clarity of their product.",
+      "A disciplined typographic grid and unhurried essay format compound trust far longer than high-volume noise.",
+    ],
+  },
+  {
+    id: "art-07",
+    slug: "local-first-sync-patterns",
+    title: "Local-First Sync Patterns for Field Apps",
+    category: "Build",
+    published_at: "2026-08-11T00:00:00.000Z",
+    reading_time_minutes: 6,
+    excerpt:
+      "Designing optimistic mutation queues and conflict resolution for mobile software that never stalls offline.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1504639725590-34d0984388bd?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "tall",
+    body_paragraphs: [
+      "Network connectivity is an assumption that fails the moment users step into basements, transit tunnels, or remote job sites.",
+      "Treating local storage as the primary read-write layer eliminates blocking spinners and keeps every tap immediate.",
+    ],
+  },
+  {
+    id: "art-08",
+    slug: "editorial-systems-that-compound",
+    title: "Editorial Systems That Compound",
+    category: "Brand",
+    published_at: "2026-07-28T00:00:00.000Z",
+    reading_time_minutes: 5,
+    excerpt:
+      "Turning flagship research and client stories into a repeatable multi-channel publishing engine.",
+    cover_image_url:
+      "https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=1200&q=85",
+    aspect_ratio: "wide",
+    body_paragraphs: [
+      "Great brand storytelling fails when every campaign starts from a blank canvas.",
+      "Modular art direction and structured narrative templates let lean teams publish at high craft every single week.",
     ],
   },
 ];

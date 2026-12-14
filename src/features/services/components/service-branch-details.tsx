@@ -2,10 +2,24 @@ import Link from "next/link";
 import { EditorialReveal } from "@/components/shared/editorial-reveal";
 import { SectionHeader } from "@/components/shared/section-header";
 import { BrandHero } from "./brand-hero";
+import { BuildHero } from "./build-hero";
+import { AutomateHero } from "./automate-hero";
+import { AutomateContentSection } from "./automate-content-section";
+import { AutomateChatbotSection } from "./automate-chatbot-section";
+import { AutomateSystemsSection } from "./automate-systems-section";
+import {
+  AUTOMATE_FEATURED_WORKS,
+  BRAND_FEATURED_WORKS,
+  BUILD_FEATURED_WORKS,
+} from "@/constants/service-featured-works";
+import { BuildWebsitesSection } from "./build-websites-section";
+import { BuildEcommerceSection } from "./build-ecommerce-section";
+import { BuildMobileSection } from "./build-mobile-section";
+import { BuildPerformanceSection } from "./build-performance-section";
 import { BrandCreationSection } from "./brand-creation-section";
 import { BrandPitchSection } from "./brand-pitch-section";
 import { SocialMediaSection } from "./social-media-section";
-import { BrandFeaturedWork } from "./brand-featured-work";
+import { BranchFeaturedWorkSlider } from "./branch-featured-work-slider";
 import type { ServiceBranch } from "../types/service-types";
 
 interface ServiceBranchDetailsProps {
@@ -14,6 +28,8 @@ interface ServiceBranchDetailsProps {
 
 export function ServiceBranchDetails({ branch }: ServiceBranchDetailsProps) {
   const isBrandBranch = branch.slug === "brand";
+  const isBuildBranch = branch.slug === "build";
+  const isAutomateBranch = branch.slug === "automate";
 
   if (isBrandBranch) {
     return (
@@ -22,13 +38,63 @@ export function ServiceBranchDetails({ branch }: ServiceBranchDetailsProps) {
         <BrandCreationSection />
         <BrandPitchSection />
         <SocialMediaSection />
-        <BrandFeaturedWork />
+        <BranchFeaturedWorkSlider
+          sectionAriaLabel="Featured Brand Work"
+          sliderAriaLabel="Featured brand work showcase"
+          indexHeading="Selected Brand Index"
+          ctaPrompt="Ready to shape an unmistakable brand?"
+          ctaHref="/contact"
+          ctaLabel="Start a Brand Project"
+          projects={BRAND_FEATURED_WORKS}
+        />
+      </>
+    );
+  }
+
+  if (isBuildBranch) {
+    return (
+      <>
+        <BuildHero />
+        <BuildWebsitesSection />
+        <BuildEcommerceSection />
+        <BuildMobileSection />
+        <BuildPerformanceSection />
+        <BranchFeaturedWorkSlider
+          sectionAriaLabel="Featured Build Work"
+          sliderAriaLabel="Featured build work showcase"
+          indexHeading="Selected Build Index"
+          ctaPrompt="Ready to ship your next digital product or platform?"
+          ctaHref="/contact?branch=build"
+          ctaLabel="Start a Build Project"
+          projects={BUILD_FEATURED_WORKS}
+        />
+      </>
+    );
+  }
+
+  if (isAutomateBranch) {
+    return (
+      <>
+        <AutomateHero />
+        <AutomateContentSection />
+        <AutomateChatbotSection />
+        <AutomateSystemsSection />
+        <BranchFeaturedWorkSlider
+          sectionAriaLabel="Featured Automate Work"
+          sliderAriaLabel="Featured automate work showcase"
+          indexHeading="Selected Automate Index"
+          ctaPrompt="Ready to deploy production AI systems across your operations?"
+          ctaHref="/contact?branch=automate"
+          ctaLabel="Start an AI & Automation Project"
+          projects={AUTOMATE_FEATURED_WORKS}
+        />
       </>
     );
   }
 
   return (
-    <section className="mx-auto max-w-(--spacing-container) px-6 py-24 lg:px-12">
+    <>
+      <section className="mx-auto max-w-(--spacing-container) px-6 py-24 lg:px-12">
       <EditorialReveal>
         <Link
           href="/services"
@@ -57,10 +123,7 @@ export function ServiceBranchDetails({ branch }: ServiceBranchDetailsProps) {
         <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
           {branch.subServices.map((subService, index) => (
             <EditorialReveal key={subService.id} delaySeconds={index * 0.08}>
-              <Link
-                href={`/services/${branch.slug}/${subService.slug}`}
-                className="group flex h-full flex-col justify-between border border-border bg-canvas p-8 transition-colors hover:border-border-strong hover:bg-surface"
-              >
+              <div className="flex h-full flex-col justify-between border border-border bg-canvas p-8">
                 <div>
                   <span className="font-mono text-xs text-ink-muted">
                     0{index + 1}
@@ -78,18 +141,19 @@ export function ServiceBranchDetails({ branch }: ServiceBranchDetailsProps) {
                     {subService.deliverables.map((deliverable) => (
                       <li
                         key={deliverable}
-                        className="bg-surface px-3 py-1 font-mono text-xs text-ink-secondary group-hover:bg-canvas"
+                        className="bg-surface px-3 py-1 font-mono text-xs text-ink-secondary"
                       >
                         {deliverable}
                       </li>
                     ))}
                   </ul>
                 </div>
-              </Link>
+              </div>
             </EditorialReveal>
           ))}
         </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }

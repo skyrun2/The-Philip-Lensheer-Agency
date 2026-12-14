@@ -76,6 +76,15 @@ export function useHorizontalSlideGesture({
       }
 
       event.preventDefault();
+
+      // Detect macOS/Windows trackpad kinetic inertia tail after fingers lift:
+      // Active two-finger contact produces large/accelerating deltas; once fingers leave
+      // the trackpad, momentum events decay smoothly to sub-pixel/low deltas (< 4px).
+      const absDelta = Math.abs(horizontalDelta);
+      if (s.isWheelScrubbing && absDelta < 3.5 && s.wheelIdleTimer !== null) {
+        return;
+      }
+
       s.isWheelScrubbing = true;
       callbacksRef.current.onScrubDelta(horizontalDelta);
 
@@ -86,7 +95,7 @@ export function useHorizontalSlideGesture({
         s.isWheelScrubbing = false;
         s.wheelIdleTimer = null;
         callbacksRef.current.onScrubEnd();
-      }, wheelIdleTimeoutMs);
+      }, 90);
     };
 
     const handlePointerDown = (event: PointerEvent) => {
